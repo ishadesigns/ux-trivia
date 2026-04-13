@@ -1,6 +1,6 @@
 # Sticky Patterns
 
-Sticky Patterns is a UX trivia game inspired by the interaction cadence of NutriPlay, but rewritten around product design systems, information architecture, onboarding, accessibility, and design choices drawn from FAANG and top-startup product blogs.
+Sticky Patterns is a UX trivia game about product design systems, information architecture, onboarding, accessibility, and design choices drawn from FAANG and top-startup product blogs.
 
 ## Links
 
