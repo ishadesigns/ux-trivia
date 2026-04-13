@@ -2,6 +2,11 @@
 
 Sticky Patterns is a UX trivia game inspired by the interaction cadence of NutriPlay, but rewritten around product design systems, information architecture, onboarding, accessibility, and design choices drawn from FAANG and top-startup product blogs.
 
+## Links
+
+- Live app: https://ux-trivia-sooty.vercel.app
+- GitHub: https://github.com/ishadesigns/ux-trivia
+
 ## Stack
 
 - Next.js App Router
@@ -26,6 +31,10 @@ npm start
 ```
 
 ## Deploy to Vercel
+
+Production deployment currently lives at:
+
+- https://ux-trivia-sooty.vercel.app
 
 ```bash
 npx vercel

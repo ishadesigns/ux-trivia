@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState, useTransition } from 'react';
 import { APP_NAME, APP_TAGLINE, TOPICS } from '../lib/trivia-data';
@@ -51,7 +50,7 @@ export default function HomeScreen() {
   };
 
   return (
-    <main className="screen-shell" style={launchTheme.style}>
+    <main className="screen-shell landing-shell" style={launchTheme.style}>
       <div className="backdrop-grid" />
       <div className="floating-note note-a" />
       <div className="floating-note note-b" />
@@ -62,11 +61,7 @@ export default function HomeScreen() {
           <div className="eyebrow">UX Trivia Deck</div>
           <h1>{APP_NAME}</h1>
           <p className="hero-tagline">{APP_TAGLINE}</p>
-          <p className="hero-body">
-            Inspired by the fast, playful cadence of NutriPlay, but rebuilt for product teams:
-            design systems, navigation choices, onboarding, interaction patterns, and IA lessons
-            pulled from FAANG and top-startup product blogs.
-          </p>
+          <p className="hero-body">Based on real engineering and product-design blogs.</p>
 
           <div className="hero-actions">
             <button className="primary-button" onClick={startFresh} disabled={isPending}>
@@ -123,10 +118,15 @@ export default function HomeScreen() {
       </section>
 
       <footer className="home-footer">
-        <span>Built with Next.js for straightforward Vercel deployment.</span>
-        <Link href="https://nutri-play.vercel.app" target="_blank" rel="noreferrer">
-          Concept reference
-        </Link>
+        <span>&copy; 2026</span>
+        <a
+          href="https://github.com/ishadesigns/ux-trivia"
+          target="_blank"
+          rel="noreferrer"
+          className="footer-link"
+        >
+          GitHub
+        </a>
       </footer>
     </main>
   );
