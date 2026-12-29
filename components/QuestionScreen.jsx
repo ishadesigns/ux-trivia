@@ -2,209 +2,122 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useMemo, useState, useTransition } from 'react';
+import { useEffect, useRef, useState, useTransition } from 'react';
+import { BY_ID, topicFor } from '../lib/trivia-data';
+import { answer, finished, loadRun, saveRun } from '../lib/game-state';
+import { paperFor } from '../lib/themes';
+import { Brand, Icon } from './Art';
+import { SaveNote, Source } from './Notebook';
 import StickyLives from './StickyLives';
-import {
-  answerQuestion,
-  clearSession,
-  getAccuracy,
-  getQuestionAtStep,
-  loadSession
-} from '../lib/game-state';
-import { getThemeForStep } from '../lib/themes';
 
-function StatCard({ label, value }) {
-  return (
-    <div className="mini-stat">
-      <span>{label}</span>
-      <strong>{value}</strong>
-    </div>
-  );
+export function Confetti() {
+  return <span aria-hidden="true" className="confetti">{Array.from({length: 18}, (_, i) =>
+    <i key={i} style={{'--angle': (i * 20) + 'deg', '--radius': (42 + i % 5 * 10) + 'px', '--delay': (i % 3 * 0.05) + 's'}} />
+  )}</span>;
+}
+
+export function EmptyRun({ ready }) {
+  return <main className="empty center" role="status">{ready ? <>
+    <h1>Ready for a run?</h1><Link className="primary" href="/">Choose a topic <Icon name="arrow" /></Link>
+  </> : <Brand />}</main>;
 }
 
 export default function QuestionScreen({ step }) {
   const router = useRouter();
-  const [isPending, startTransition] = useTransition();
-  const [session, setSession] = useState(null);
-  const [answerState, setAnswerState] = useState(null);
-  const theme = useMemo(() => getThemeForStep(step), [step]);
+  const [pending, startTransition] = useTransition();
+  const [run, setRun] = useState();
+  const [celebrate, setCelebrate] = useState(false);
+  const panel = useRef(null);
+  const heading = useRef(null);
+  const feedback = useRef(null);
+  const result = run?.answers[step];
+  const end = run && finished(run);
 
   useEffect(() => {
-    const nextSession = loadSession();
-    setSession(nextSession);
-  }, [step]);
+    const next = loadRun();
+    if (next && (step < 0 || step > next.answers.length || step >= next.order.length)) {
+      router.replace(finished(next) ? '/results' : '/play/' + next.answers.length);
+      return;
+    }
+    setRun(next);
+    window.scrollTo(0, 0);
+  }, [step, router]);
 
   useEffect(() => {
-    if (!session || session.finished) {
-      return;
+    if (!run) return;
+    const focus = result ? feedback : heading;
+    focus.current?.focus({ preventScroll: true });
+    if (result && panel.current?.getBoundingClientRect().bottom > window.innerHeight) {
+      panel.current.scrollIntoView({ block: 'end' });
     }
+  }, [run, result]);
 
-    if (step > session.currentStep) {
-      router.replace(`/play/${session.currentStep}`);
-    }
-  }, [router, session, step]);
-
-  const currentQuestion = session ? getQuestionAtStep(session, step) : null;
-  const answered =
-    currentQuestion && session?.answers ? session.answers[currentQuestion.id] ?? null : null;
-  const accuracy = session ? getAccuracy(session) : 0;
-
-  const handleAnswer = (selectedIndex) => {
-    if (!session || !currentQuestion || answered) {
-      return;
-    }
-
-    const result = answerQuestion(session, step, selectedIndex);
-    setSession(result.session);
-    setAnswerState(result);
-  };
-
-  const handleContinue = () => {
-    if (!session || !currentQuestion) {
-      return;
-    }
-
-    const nextStep = step + 1;
-    const total = session.order.length;
-    const freshSession = loadSession();
-
-    if (!freshSession) {
-      startTransition(() => {
-        router.push('/');
-      });
-      return;
-    }
-
-    if (freshSession.finished || nextStep >= total) {
-      startTransition(() => {
-        router.push('/results');
-      });
-      return;
-    }
-
-    startTransition(() => {
-      router.push(`/play/${nextStep}`);
-    });
-  };
-
-  if (!session || !currentQuestion) {
-    return (
-      <main className="screen-shell" style={theme.style}>
-        <div className="empty-state">
-          <h1>There isn’t an active trivia run.</h1>
-          <p>Start a new deck to generate your question order and sticky-note lives.</p>
-          <Link href="/" className="primary-button">
-            Back to home
-          </Link>
-        </div>
-      </main>
-    );
+  function choose(pick) {
+    if (!run || result || pending) return;
+    const updated = answer(run, step, pick);
+    saveRun(updated);
+    setCelebrate(pick === 0);
+    setRun(updated);
   }
 
-  const selectedIndex = answered?.selectedIndex ?? null;
-  const isLocked = Boolean(answered);
-  const result = answerState ?? {
-    isCorrect: answered?.isCorrect,
-    bonusLifeAwarded: answered?.bonusLifeAwarded
-  };
+  useEffect(() => {
+    if (!run || result) return;
+    function shortcut(e) {
+      if (!e.metaKey && !e.ctrlKey && !e.altKey && !e.repeat && /^[123]$/.test(e.key)) {
+        choose(run.choices[step][Number(e.key) - 1]);
+      }
+    }
+    window.addEventListener('keydown', shortcut);
+    return () => window.removeEventListener('keydown', shortcut);
+  });
 
-  return (
-    <main className="screen-shell" style={theme.style}>
-      <div className="backdrop-grid" />
-      <div className="question-header">
-        <Link href="/" className="back-link">
-          Sticky Patterns
-        </Link>
-        <button
-          className="ghost-button"
-          onClick={() => {
-            clearSession();
-            router.push('/');
-          }}
-        >
-          Reset run
-        </button>
+  if (!run) return <EmptyRun ready={run === null} />;
+  const card = BY_ID.get(run.order[step]);
+  const right = result?.pick === 0;
+  const lost = run.lives === 0;
+  const total = run.order.length;
+  const go = () => startTransition(() => router.replace(end ? '/results' : '/play/' + (step + 1)));
+
+  return <main className={'play ' + paperFor(step)}>
+    <header className="mast wrap">
+      <Link href="/"><Brand /></Link>
+      <Link href="/" className="exit">{end ? 'Home' : 'Save & exit'} <Icon name="close" size={17} /></Link>
+    </header>
+    <div className="deck">
+      <div className="game-line">
+        <b>Card {step + 1} <span>of {total}</span></b>
+        <StickyLives lives={run.lives} streak={run.streak} />
       </div>
-
-      <section className="question-shell">
-        <div className="status-bar">
-          <StickyLives lives={session.lives} streak={session.streak} />
-          <div className="status-stats">
-            <StatCard label="Score" value={session.correctCount} />
-            <StatCard label="Accuracy" value={`${accuracy}%`} />
-            <StatCard label="Card" value={`${step + 1}/${session.order.length}`} />
-          </div>
+      <div className="progress" aria-hidden="true">
+        {run.order.map((id, i) => <span className={run.answers[i] ? (run.answers[i].pick === 0 ? 'hit' : 'miss') : step === i ? 'current' : ''} key={id} />)}
+      </div>
+      <article className="question arrive" ref={panel}>
+        <div className="paper">
+          <div className="category"><Icon name={topicFor(card.topic).icon} size={19}/>{topicFor(card.topic).name}</div>
+          <h1 ref={heading} tabIndex="-1">{card.question}</h1>
         </div>
-
-        <article className="question-card animate-lift">
-          <div className="question-meta">
-            <span className="meta-chip">{currentQuestion.category}</span>
-            <span className="meta-chip">{currentQuestion.company}</span>
-            <span className="meta-chip">{currentQuestion.difficulty}</span>
+        {!result ? <div className="choices">
+          {run.choices[step].map((pick, i) =>
+            <button key={pick} onClick={() => choose(pick)} aria-keyshortcuts={String(i+1)}><span>{i+1}</span>{card.options[pick]}</button>)}
+        </div> : <div className="feedback">
+          <div className="verdict">
+            <h2 tabIndex="-1" ref={feedback}>
+              {celebrate && <Confetti />}
+              <span aria-hidden="true">{right ? '🎉' : lost ? '😢' : '😕'}</span>
+              {lost ? 'Game over' : result.bonus ? 'Correct! +1 life' : right ? 'That’s right!' : 'Not quite'}
+            </h2>
+            <SaveNote key={card.id} card={card}/>
           </div>
-
-          <h1>{currentQuestion.question}</h1>
-          <p className="question-prompt">
-            Pick the best answer based on product and design decisions described by the source.
-          </p>
-
-          <div className="options-grid">
-            {currentQuestion.options.map((option, index) => {
-              const isCorrect = index === currentQuestion.correctIndex;
-              const isSelected = index === selectedIndex;
-              const className = [
-                'option-card',
-                isLocked && isCorrect ? 'option-card-correct' : '',
-                isLocked && isSelected && !isCorrect ? 'option-card-wrong' : ''
-              ]
-                .filter(Boolean)
-                .join(' ');
-
-              return (
-                <button
-                  key={option}
-                  className={className}
-                  disabled={isLocked}
-                  onClick={() => handleAnswer(index)}
-                >
-                  <span className="option-index">{String.fromCharCode(65 + index)}</span>
-                  <span className="option-copy">{option}</span>
-                  {isLocked && isCorrect ? <span className="option-mark">✓</span> : null}
-                  {isLocked && isSelected && !isCorrect ? <span className="option-mark">✕</span> : null}
-                </button>
-              );
-            })}
+          {!right && <p className="picked">You chose “{card.options[result.pick]}”</p>}
+          <p className="answer"><Icon name="check" size={18}/>{card.options[0]}</p>
+          <p className="reason">{card.explanation}</p>
+          <div className="next-row">
+            <div><Source card={card}/><small>{card.publisher}</small></div>
+            <button className="primary" disabled={pending} onClick={go}>{end ? 'See results' : 'Next card'}<Icon name="arrow" size={19}/></button>
           </div>
-
-          {isLocked ? (
-            <div className="answer-panel">
-              <div className={result.isCorrect ? 'answer-banner answer-good' : 'answer-banner answer-bad'}>
-                {result.isCorrect ? 'Correct call.' : 'Not quite.'}
-                {result.bonusLifeAwarded ? ' You earned a bonus 🗒️.' : ''}
-              </div>
-
-              <div className="answer-copy">
-                <h2>Why this matters</h2>
-                <p>{currentQuestion.explanation}</p>
-              </div>
-
-              <div className="answer-copy">
-                <h2>Source note</h2>
-                <p>{currentQuestion.sourceNote}</p>
-              </div>
-
-              <div className="source-row">
-                <a href={currentQuestion.sourceUrl} target="_blank" rel="noreferrer">
-                  Read source
-                </a>
-                <button className="primary-button small-button" onClick={handleContinue} disabled={isPending}>
-                  {session.finished || step + 1 >= session.order.length ? 'See results' : 'Next card'}
-                </button>
-              </div>
-            </div>
-          ) : null}
-        </article>
-      </section>
-    </main>
-  );
+        </div>}
+      </article>
+      {!result && <p className="hint">Pick the best next move <span>·</span> {run.correct} correct</p>}
+    </div>
+  </main>;
 }

@@ -1,18 +1,11 @@
+import { MAX_LIVES } from '../lib/game-state';
+import { Icon } from './Art';
+
 export default function StickyLives({ lives, streak }) {
-  return (
-    <div className="lives-block" aria-label={`${lives} sticky note lives remaining`}>
-      <div className="lives-icons">
-        {Array.from({ length: 5 }).map((_, index) => (
-          <span
-            key={index}
-            className={index < lives ? 'life-note life-note-active' : 'life-note'}
-            aria-hidden="true"
-          >
-            🗒️
-          </span>
-        ))}
-      </div>
-      <div className="lives-caption">Streak bonus: {streak}/5</div>
-    </div>
-  );
+  return <div className="stats">
+    <span className="streak"><Icon name="fire" size={17} />{streak} <span>streak</span></span>
+    <span className="lives" role="img" aria-label={lives + ' lives remaining'}>
+      {Array.from({ length: MAX_LIVES }, (_, i) => <span className={i >= lives ? 'spent' : ''} key={i}><Icon name="heart" filled={i < lives} size={18} /></span>)}
+    </span>
+  </div>;
 }
