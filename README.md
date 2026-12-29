@@ -1,55 +1,25 @@
 # Sticky Patterns
 
-Sticky Patterns is a UX trivia game about product design systems, information architecture, onboarding, accessibility, and design choices drawn from FAANG and top-startup product blogs.
+[Play Sticky Patterns](https://ux-trivia-sooty.vercel.app) · [Source on GitHub](https://github.com/ishadesigns/ux-trivia)
 
-## Links
+A sticky-note game for practicing UX research decisions. Choose a topic or shuffle a mixed run. After answering, read the reasoning, open the source or keep a card in My notes. Each saved card has a follow-up prompt to practice out loud.
 
-- Live app: https://ux-trivia-sooty.vercel.app
-- GitHub: https://github.com/ishadesigns/ux-trivia
+## What’s in the deck
 
-## Stack
+60 original scenarios across AI in research, human–AI interaction, AI evaluation, fieldwork and interviews, design systems, and research strategy. Cases are fictional. The 25 linked readings support the underlying methods and include engineering write-ups, research papers, case studies and design guidance.
 
-- Next.js App Router
-- React 19
-- Plain CSS with rotating sticky-note color themes
-- Client-side local storage for game state
+Each run draws 10 unique cards. A mixed run covers all six topics with six cards on AI research, human–AI interaction and evaluation. Start with five lives. Each miss costs one life and every fifth consecutive correct answer restores one lost life. Review shows only attempted cards, with misses first.
 
-## Local development
+Use the mouse, touch or number keys 1–3. The run and notebook stay in browser storage. No account, analytics, generation service or AI API is required. Clearing site data also clears the notebook. Avoid entering participant information.
 
-```bash
-npm install
-npm run dev
-```
+## Development
 
-Open `http://localhost:3000`.
+Use Node.js 22.12+ and npm. Run `npm ci`, then `npm run dev`. Open [localhost:3000](http://localhost:3000).
 
-## Production build
+- `npm test` checks content, deck rules, scoring, replay protection and persistence.
+- `npm run build` creates the production build with Next.js App Router.
+- `npm start` serves that build locally.
 
-```bash
-npm run build
-npm start
-```
+Cards and sources live in `lib/trivia-data.js`. Give each case a stable unique ID, a topic, a reading, a scenario, three choices (best first), an explanation and a follow-up prompt. Choices are shuffled once per run. Fonts are bundled locally via Fontsource.
 
-## Deploy to Vercel
-
-Production deployment currently lives at:
-
-- https://ux-trivia-sooty.vercel.app
-
-```bash
-npx vercel
-```
-
-For a production deployment:
-
-```bash
-npx vercel --prod
-```
-
-## Game behavior
-
-- 5 sticky-note lives at the start of each run
-- Lose 1 life on a wrong answer
-- Earn 1 life back for every streak of 5 correct answers in a row
-- Each trivia card uses a different sticky-note-inspired color palette
-- Session state persists in `localStorage` so an in-progress run can be resumed
+Built by Isha Kumari.
